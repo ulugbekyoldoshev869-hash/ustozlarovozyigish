@@ -5,15 +5,18 @@ Ovozlar Railway Postgres bazasida saqlanadi, yangilashda o'chmaydi.
 
 ## Bot qanday ishlaydi
 1. /start → majburiy kanallarga obuna → menyu: 🗳 Ovoz berish, 📊 Umumiy natijalar, 🏆 Top natijalar, ⏳ Qolgan vaqt.
-2. Ovoz berish: Fan → o'qituvchilar ro'yxati (ism familiya — filial) → o'qituvchi kartasi (rasm, fan, filial) → ❌ Bekor qilish / ✅ Tasdiqlash → shu fan natijalari.
-3. Sinf bosqichi yo'q. Bitta foydalanuvchi **har bir fandan bitta** o'qituvchiga ovoz beradi.
+2. Ovoz berish: Bo'lim tanlanadi: **Filial menejerlari, Operatorlar, Soha menejerlari, Mobilograflar, Ustozlar**.
+   - Ustozlar: Fan → ustozlar ro'yxati → karta → ✅ Tasdiqlash.
+   - Boshqa bo'limlar: darhol shu bo'lim xodimlari ro'yxati → karta → ✅ Tasdiqlash.
+   Menyuda faqat nomzodi bor bo'limlar ko'rinadi.
+3. Bitta foydalanuvchi har bir bo'limda bitta ovoz beradi (Ustozlarda: har bir fandan bitta).
 4. `VOTING_DEADLINE` dan keyin ovoz berish yopiladi, natijalar ko'rinib turadi.
 
 ## Admin buyruqlari
-`/result` (har bir fandan 1-2-3 o'rin, Excel), `/resultall` (hamma o'qituvchilar, Excel), `/restart` (ovozlarni 0 dan boshlash, tasdiq bilan, avval zaxira nusxa olinadi), `/stats`, `/students` (ro'yxat ID lari bilan), `/add Ism Familiya | Filial | Fan`, `/del ID`, rasm + izoh `/photo ID`, `/template`, Excel faylni botga yuborish (qo'shish/yangilash).
+`/result` (har bir fandan 1-2-3 o'rin, Excel), `/resultall` (hamma o'qituvchilar, Excel), `/restart` (ovozlarni 0 dan boshlash, tasdiq bilan, avval zaxira nusxa olinadi), `/stats`, `/students` (ro'yxat ID lari bilan), `/add Ism Familiya | Filial | Bo'lim` (ustoz uchun `/add Ism | Filial | Ustozlar | Fan`), `/del ID`, rasm + izoh `/photo ID`, `/template`, Excel faylni botga yuborish (qo'shish/yangilash).
 
 ## O'qituvchilar ro'yxati
-`oqituvchilar.xlsx` (ustunlar: Ism familiya, Filial, Fan, Rasm) va `photos/` papkasi. Baza bo'sh bo'lsa, bot birinchi ishga tushganda ularni o'zi yuklaydi.
+`oqituvchilar.xlsx` (ustunlar: Ism familiya, Filial, Bo'lim, Fan, Rasm; Bo'lim bo'sh bo'lsa Ustozlar deb olinadi) va `photos/` papkasi. Baza bo'sh bo'lsa, bot birinchi ishga tushganda ularni o'zi yuklaydi.
 
 ## Railway'ga joylash
 O'quvchilar boti bilan bir xil, faqat **alohida** GitHub repo va **alohida** Railway servis bo'lishi kerak:
