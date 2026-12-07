@@ -1,0 +1,10 @@
+services:
+  bot:
+    build: .
+    container_name: ovoz_bot_ustoz
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      # Baza va zaxira nusxalar serverdagi ./data papkada saqlanadi.
+      # Konteyner qayta qurilsa ham ovozlar yo'qolmaydi.
+      - ./data:/bot/data
