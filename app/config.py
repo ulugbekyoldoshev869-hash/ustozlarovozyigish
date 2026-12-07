@@ -32,7 +32,7 @@ TZ = ZoneInfo(os.getenv("TIMEZONE", "Asia/Tashkent"))
 
 # Ovoz berish tugash vaqti (shu vaqtgacha ovoz berish mumkin)
 DEADLINE = datetime.strptime(
-    os.getenv("VOTING_DEADLINE", "2026-12-20 23:59"), "%Y-%m-%d %H:%M"
+    os.getenv("VOTING_DEADLINE", "2026-12-25 23:59"), "%Y-%m-%d %H:%M"
 ).replace(tzinfo=TZ)
 
 # PostgreSQL (Railway Postgres). Berilsa SQLite o'rniga shu ishlatiladi.
