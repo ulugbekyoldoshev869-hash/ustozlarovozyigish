@@ -120,6 +120,10 @@ def init() -> None:
     for stmt in SCHEMA:
         q(stmt)
     log.info("Baza: %s", "PostgreSQL" if PG else f"SQLite ({config.DB_PATH})")
+    if "all" not in config.GROUPS and getattr(config, "TEACHER", None):
+        # eski versiyada ustozlar 'all' guruhida edi
+        q("UPDATE students SET grp=? WHERE grp='all'", (config.TEACHER,))
+        q("UPDATE votes SET grp=? WHERE grp='all'", (config.TEACHER,))
     if PG:
         migrate_from_sqlite()
 
@@ -169,12 +173,22 @@ def get_or_create_subject(name: str) -> int:
     return one("INSERT INTO subjects(name) VALUES (?) RETURNING id", (name,))["id"]
 
 
-def subjects():
-    """Kamida bitta nomzodi bor fanlar."""
+def subjects(grp: Optional[str] = None):
+    """Kamida bitta nomzodi bor fanlar (grp berilsa, faqat shu bo'limdagilar)."""
+    if grp is None:
+        return many(
+            """SELECT DISTINCT sub.id, sub.name FROM subjects sub
+               JOIN students s ON s.subject_id = sub.id ORDER BY sub.name"""
+        )
     return many(
         """SELECT DISTINCT sub.id, sub.name FROM subjects sub
-           JOIN students s ON s.subject_id = sub.id ORDER BY sub.name"""
+           JOIN students s ON s.subject_id = sub.id WHERE s.grp=? ORDER BY sub.name""", (grp,)
     )
+
+
+def groups_present() -> list[str]:
+    have = {r["grp"] for r in many("SELECT DISTINCT grp FROM students")}
+    return [g for g in config.GROUPS if g in have]
 
 
 def subject(subject_id: int):

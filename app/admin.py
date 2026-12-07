@@ -18,7 +18,7 @@ log = logging.getLogger(__name__)
 
 HELP = """🛠 <b>Admin buyruqlari</b>
 
-/result — har bir fan bo'yicha 1-2-3 o'rinlar (Excel)
+/result — har bir bo'lim va fan bo'yicha 1-2-3 o'rinlar (Excel)
 /resultall — barcha o'qituvchilar natijalari (Excel)
 /restart — barcha ovozlarni o'chirib, 0 dan boshlash
 /stats — qisqa statistika
@@ -26,7 +26,7 @@ HELP = """🛠 <b>Admin buyruqlari</b>
 <b>O'qituvchilarni boshqarish</b>
 /template — Excel namunasini olish
 📎 To'ldirilgan Excel (.xlsx) faylni botga yuboring — o'qituvchilar qo'shiladi/yangilanadi
-/add Ism Familiya | Filial | Fan — bitta o'qituvchi qo'shish
+/add Ism Familiya | Filial | Bo'lim [| Fan] — bitta nomzod qo'shish
 /students — o'qituvchilar ro'yxati (ID lari bilan)
 /photo ID — rasmga izoh (caption) qilib yozing, o'sha o'qituvchiga rasm qo'yiladi
 /del ID — o'qituvchini o'chirish
@@ -47,14 +47,14 @@ async def admin_help(message: Message):
 async def result(message: Message):
     data = excel.top3_xlsx()
     await message.answer_document(BufferedInputFile(data, f"top3_natijalar_{stamp()}.xlsx"),
-                                  caption="🏆 Har bir fan bo'yicha 1-2-3 o'rinlar")
+                                  caption="🏆 Har bir bo'lim va fan bo'yicha 1-2-3 o'rinlar")
 
 
 @router.message(Command("resultall"))
 async def result_all(message: Message):
     data = excel.all_xlsx()
     await message.answer_document(BufferedInputFile(data, f"barcha_natijalar_{stamp()}.xlsx"),
-                                  caption="📊 Barcha o'qituvchilar natijalari")
+                                  caption="📊 Barcha nomzodlar natijalari")
 
 
 @router.message(Command("stats"))
@@ -65,8 +65,8 @@ async def stats(message: Message):
         f"👥 Bot foydalanuvchilari: {s['users']}\n"
         f"🗳 Ovoz berganlar: {s['voters']}\n"
         f"✅ Jami ovozlar: {s['votes']}\n"
-        f"🎓 O'qituvchilar: {s['students']}\n"
-        f"📚 Fanlar: {s['subjects']}\n\n"
+        f"🎓 Nomzodlar: {s['students']}\n"
+        f"\n"
         f"⏳ Tugash vaqti: {config.deadline_text()} ({'ochiq' if config.voting_open() else 'yopilgan'})"
     )
 
@@ -128,14 +128,21 @@ async def import_xlsx(message: Message, bot: Bot):
 @router.message(Command("add"))
 async def add_student(message: Message, command: CommandObject):
     parts = [p.strip() for p in (command.args or "").split("|")]
-    if len(parts) != 3:
-        await message.answer("Format: <code>/add Ism Familiya | Filial | Fan</code>")
+    if len(parts) not in (3, 4):
+        await message.answer("Format:\n<code>/add Ism Familiya | Filial | Bo'lim</code>\n"
+                             "<code>/add Ism Familiya | Filial | Ustozlar | Fan</code>\n\n"
+                             "Bo'limlar: " + ", ".join(config.CATEGORIES.values()))
         return
-    name, branch, subject = parts
-    if not name or not subject:
-        await message.answer("❌ Ism yoki fan yozilmagan.")
+    name, branch, raw = parts[:3]
+    grp = excel.normalize_category(raw)
+    if not name or grp is None:
+        await message.answer("❌ Ism yoki bo'lim noto'g'ri.")
         return
-    new = db.upsert_student(name, branch, "", subject, config.G)
+    subject = parts[3] if grp == config.TEACHER and len(parts) == 4 else config.CATEGORIES[grp]
+    if grp == config.TEACHER and len(parts) != 4:
+        await message.answer("❌ Ustoz uchun fanni ham yozing: <code>/add Ism | Filial | Ustozlar | Fan</code>")
+        return
+    new = db.upsert_student(name, branch, "", subject, grp)
     await message.answer("✅ Qo'shildi." if new else "♻️ Yangilandi.")
 
 

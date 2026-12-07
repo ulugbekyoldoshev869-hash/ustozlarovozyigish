@@ -52,8 +52,17 @@ HAS_VOLUME = bool(os.getenv("RAILWAY_VOLUME_MOUNT_PATH"))
 SEED_FILE = os.getenv("SEED_FILE", "oqituvchilar.xlsx")
 
 # O'qituvchilarda sinf yo'q: hammasi bitta guruhda
-GROUPS = ("all",)
-G = "all"
+# Bo'limlar (tartibi menyudagi tartib). "ustoz" bo'limida fan tanlanadi, qolganlarida to'g'ridan-to'g'ri ro'yxat chiqadi.
+CATEGORIES = {
+    "filial": "Filial menejerlari",
+    "operator": "Operatorlar",
+    "soha": "Soha menejerlari",
+    "mobilograf": "Mobilograflar",
+    "ustoz": "Ustozlar",
+}
+TEACHER = "ustoz"
+GROUPS = tuple(CATEGORIES)
+G = TEACHER
 
 
 def now() -> datetime:

@@ -31,11 +31,21 @@ def _save(wb) -> bytes:
     return buf.getvalue()
 
 
+def cat(grp: str) -> str:
+    return config.CATEGORIES.get(grp, grp)
+
+
+def fan(r) -> str:
+    return r["subject_name"] if r["grp"] == config.TEACHER else "—"
+
+
 def _grouped():
-    """{(fan, sinf): [qatorlar ovozlar bo'yicha]}"""
+    """{(bo'lim, fan): [qatorlar ovozlar bo'yicha]}, bo'limlar menyudagi tartibda"""
+    order = {g: i for i, g in enumerate(config.GROUPS)}
+    rows = sorted(db.all_results(), key=lambda r: (order.get(r["grp"], 99), r["subject_name"], -r["votes"], r["full_name"]))
     groups: dict[tuple[str, str], list] = {}
-    for r in db.all_results():
-        groups.setdefault((r["subject_name"], r["grp"]), []).append(r)
+    for r in rows:
+        groups.setdefault((r["grp"], r["subject_name"]), []).append(r)
     return groups
 
 
@@ -44,12 +54,12 @@ def top3_xlsx() -> bytes:
     ws = wb.active
     ws.title = "Top 3"
     rows, places = [], []
-    for (subj, grp), items in _grouped().items():
+    for (grp, subj), items in _grouped().items():
         for i, r in enumerate(items[:3], 1):
-            rows.append([subj, i, r["full_name"], r["branch"], r["votes"]])
+            rows.append([cat(grp), fan(r), i, r["full_name"], r["branch"], r["votes"]])
             places.append(i)
-    _sheet(ws, ["Fan", "O'rin", "Ism familiya", "Filial", "Ovozlar"], rows,
-           [20, 8, 30, 22, 10])
+    _sheet(ws, ["Bo'lim", "Fan", "O'rin", "Ism familiya", "Filial", "Ovozlar"], rows,
+           [20, 20, 8, 30, 22, 10])
     for idx, p in enumerate(places, 2):
         for c in ws[idx]:
             c.fill = PatternFill("solid", fgColor=TOP_FILLS[p])
@@ -61,32 +71,32 @@ def top3_xlsx() -> bytes:
 def all_xlsx() -> bytes:
     wb = Workbook()
     ws = wb.active
-    ws.title = "Fan bo'yicha"
+    ws.title = "Bo'lim va fan bo'yicha"
     rows, n = [], 0
     overall = []
-    for (subj, grp), items in _grouped().items():
+    for (grp, subj), items in _grouped().items():
         total = sum(r["votes"] for r in items) or 1
         for i, r in enumerate(items, 1):
             n += 1
             pct = round(r["votes"] * 100 / total, 1)
-            rows.append([n, r["full_name"], r["branch"], subj, r["votes"], i, pct])
+            rows.append([n, r["full_name"], r["branch"], cat(grp), fan(r), r["votes"], i, pct])
             overall.append(r)
-    _sheet(ws, ["№", "Ism familiya", "Filial", "Fan", "Ovozlar",
-                "Fan bo'yicha o'rni", "Ulushi (%)"], rows,
-           [6, 30, 22, 20, 10, 14, 11])
+    _sheet(ws, ["№", "Ism familiya", "Filial", "Bo'lim", "Fan", "Ovozlar",
+                "O'rni", "Ulushi (%)"], rows,
+           [6, 30, 22, 20, 20, 10, 8, 11])
 
     ws2 = wb.create_sheet("Umumiy reyting")
     overall.sort(key=lambda r: (-r["votes"], r["full_name"]))
-    _sheet(ws2, ["O'rin", "Ism familiya", "Filial", "Fan", "Ovozlar"],
-           [[i, r["full_name"], r["branch"], r["subject_name"], r["votes"]]
+    _sheet(ws2, ["O'rin", "Ism familiya", "Filial", "Bo'lim", "Fan", "Ovozlar"],
+           [[i, r["full_name"], r["branch"], cat(r["grp"]), fan(r), r["votes"]]
             for i, r in enumerate(overall, 1)],
-           [8, 30, 22, 20, 10])
+           [8, 30, 22, 20, 20, 10])
 
     s = db.stats()
     ws3 = wb.create_sheet("Statistika")
     for k, v in [("Hisobot vaqti", f"{config.now():%d.%m.%Y %H:%M}"),
                  ("Bot foydalanuvchilari", s["users"]), ("Ovoz berganlar", s["voters"]),
-                 ("Jami ovozlar", s["votes"]), ("O'qituvchilar", s["students"]), ("Fanlar", s["subjects"])]:
+                 ("Jami ovozlar", s["votes"]), ("Nomzodlar", s["students"])]:
         ws3.append([k, v])
     ws3.column_dimensions["A"].width = 25
     ws3.column_dimensions["B"].width = 20
@@ -94,7 +104,7 @@ def all_xlsx() -> bytes:
 
 
 # ---------- import ----------
-TEMPLATE_HEADERS = ["Ism familiya", "Filial", "Fan", "Rasm"]
+TEMPLATE_HEADERS = ["Ism familiya", "Filial", "Bo'lim", "Fan", "Rasm"]
 
 
 def template_xlsx() -> bytes:
@@ -102,9 +112,9 @@ def template_xlsx() -> bytes:
     ws = wb.active
     ws.title = "O'qituvchilar"
     _sheet(ws, TEMPLATE_HEADERS, [
-        ["Aliyev Vali", "Chilonzor filiali", "Matematika", ""],
-        ["Karimova Madina", "Yunusobod filiali", "Ingliz tili", "madina.jpg"],
-    ], [30, 22, 18, 35])
+        ["Aliyev Vali", "Chilonzor filiali", "Ustozlar", "Matematika", ""],
+        ["Karimova Madina", "Yunusobod filiali", "Operatorlar", "", "madina.jpg"],
+    ], [30, 22, 20, 18, 35])
     return _save(wb)
 
 
@@ -125,13 +135,31 @@ def normalize_group(v) -> str | None:
     return None
 
 
+def normalize_category(v: str) -> str | None:
+    s = v.strip().lower().replace("‘", "'").replace("`", "'").replace("’", "'")
+    if s.startswith("filial"):
+        return "filial"
+    if s.startswith("operator"):
+        return "operator"
+    if s.startswith("soha"):
+        return "soha"
+    if s.startswith("mobilograf"):
+        return "mobilograf"
+    if s.startswith(("ustoz", "o'qituvchi", "oqituvchi")):
+        return "ustoz"
+    for k, title in config.CATEGORIES.items():
+        if s == title.lower():
+            return k
+    return None
+
+
 def _col_map(header_row) -> dict[str, int]:
     keys = {
         "name": ("ism", "f.i.", "fio", "familiya"),
         "branch": ("filial",),
         "school": ("maktab",),
         "subject": ("fan",),
-        "grp": ("sinf",),
+        "grp": ("bo'lim", "bo‘lim", "bo`lim", "bolim", "lavozim"),
         "photo": ("rasm", "foto", "photo"),
     }
     m = {}
@@ -152,9 +180,8 @@ def import_students(data: bytes) -> tuple[int, int, list[str]]:
     if not rows:
         return 0, 0, ["Fayl bo'sh"]
     m = _col_map(rows[0])
-    missing = [k for k in ("name", "subject") if k not in m]
-    if missing:
-        return 0, 0, ["Sarlavhada «Ism familiya» va «Fan» ustunlari bo'lishi shart"]
+    if "name" not in m or ("subject" not in m and "grp" not in m):
+        return 0, 0, ["Sarlavhada «Ism familiya» va «Bo'lim» (yoki «Fan») ustunlari bo'lishi shart"]
 
     def get(row, key):
         i = m.get(key)
@@ -165,9 +192,15 @@ def import_students(data: bytes) -> tuple[int, int, list[str]]:
     errors = []
     for n, row in enumerate(rows[1:], 2):
         name, subject = get(row, "name"), get(row, "subject")
-        if not name and not subject:
+        raw_grp = get(row, "grp")
+        if not name and not subject and not raw_grp:
             continue
-        grp = config.G
+        grp = normalize_category(raw_grp) if raw_grp else config.TEACHER
+        if grp is None:
+            errors.append(f"{n}-qator: bo'lim noto'g'ri ({raw_grp})")
+            continue
+        if grp != config.TEACHER:
+            subject = config.CATEGORIES[grp]
         if not name or not subject:
             errors.append(f"{n}-qator: ism yoki fan yozilmagan")
             continue

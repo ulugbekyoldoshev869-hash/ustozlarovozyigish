@@ -23,7 +23,7 @@ def results_text(subject_name: str, grp: str, rows) -> str:
 
 
 def top_text(rows) -> str:
-    lines = ["🏆 <b>Barcha fanlar bo'yicha TOP-10</b>\n"]
+    lines = ["🏆 <b>Barcha bo'limlar bo'yicha TOP-10</b>\n"]
     if not rows:
         lines.append("Hozircha ma'lumot yo'q.")
     for i, r in enumerate(rows, 1):
@@ -38,10 +38,12 @@ def top_text(rows) -> str:
 def student_card(st) -> str:
     return (
         f"👤 <b>{escape(st['full_name'])}</b>\n\n"
-        f"📚 Fan: {escape(st['subject_name'])}\n"
+        + (f"📚 Fan: {escape(st['subject_name'])}\n" if st['grp'] == config.TEACHER
+           else f"💼 Bo'lim: {escape(st['subject_name'])}\n")
         + (f"🏫 Maktab: {escape(st['school'])}\n" if st['school'] else "")
-        + f"📍 Filial: {escape(st['branch'] or '—')}\n\n"
-        "Shu o'qituvchiga ovoz berasizmi?"
+        + (f"💼 Lavozim: {escape(st['branch'] or '—')}\n\n" if st['grp'] == "soha"
+           else f"📍 Filial: {escape(st['branch'] or '—')}\n\n")
+        + "Shu nomzodga ovoz berasizmi?"
     )
 
 

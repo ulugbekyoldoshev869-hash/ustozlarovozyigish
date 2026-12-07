@@ -12,9 +12,15 @@ BTN_TIME = "⏳ Qolgan vaqt"
 PAGE_SIZE = 15
 
 
+class CatCB(CallbackData, prefix="cat"):
+    mode: str  # v = ovoz berish, r = natijalar
+    grp: str
+
+
 class SubjCB(CallbackData, prefix="subj"):
     mode: str  # v = ovoz berish, r = natijalar
     subject_id: int
+    grp: str = config.TEACHER
 
 
 class GrpCB(CallbackData, prefix="grp"):
@@ -39,9 +45,10 @@ class ConfirmCB(CallbackData, prefix="cf"):
 
 
 class BackCB(CallbackData, prefix="back"):
-    to: str  # subj / grp
+    to: str  # cat (bo'limlar) / subj (fanlar)
     mode: str
     subject_id: int = 0
+    grp: str = ""
 
 
 def main_menu() -> ReplyKeyboardMarkup:
@@ -62,12 +69,29 @@ def subscribe_kb(channels: list[tuple[str, str]]) -> InlineKeyboardMarkup:
     return b.as_markup()
 
 
-def subjects_kb(mode: str, subjects) -> InlineKeyboardMarkup:
+def categories_kb(mode: str, groups) -> InlineKeyboardMarkup:
+    b = InlineKeyboardBuilder()
+    for g in groups:
+        b.button(text=config.CATEGORIES[g], callback_data=CatCB(mode=mode, grp=g))
+    b.adjust(1)
+    return b.as_markup()
+
+
+def subjects_kb(mode: str, subjects, grp: str = config.TEACHER) -> InlineKeyboardMarkup:
     b = InlineKeyboardBuilder()
     for s in subjects:
-        b.button(text=s["name"], callback_data=SubjCB(mode=mode, subject_id=s["id"]))
+        b.button(text=s["name"], callback_data=SubjCB(mode=mode, subject_id=s["id"], grp=grp))
     b.adjust(2)
+    b.row(InlineKeyboardButton(text="⬅️ Orqaga", callback_data=BackCB(to="cat", mode=mode).pack()))
     return b.as_markup()
+
+
+def back_kb(mode: str, grp: str) -> InlineKeyboardMarkup:
+    """Ro'yxat/natijadan orqaga: ustozlarda fanlarga, boshqalarda bo'limlarga."""
+    to = "subj" if grp == config.TEACHER else "cat"
+    return InlineKeyboardMarkup(inline_keyboard=[[
+        InlineKeyboardButton(text="⬅️ Orqaga", callback_data=BackCB(to=to, mode=mode, grp=grp).pack())
+    ]])
 
 
 def groups_kb(mode: str, subject_id: int, groups=config.GROUPS) -> InlineKeyboardMarkup:
@@ -94,7 +118,7 @@ def students_kb(students, subject_id: int, grp: str, page: int = 0) -> InlineKey
         if page < pages - 1:
             nav.append(InlineKeyboardButton(text="▶️", callback_data=PageCB(subject_id=subject_id, grp=grp, page=page + 1).pack()))
         b.row(*nav)
-    b.row(InlineKeyboardButton(text="⬅️ Orqaga", callback_data=BackCB(to="grp", mode="v", subject_id=subject_id).pack()))
+    b.row(*back_kb("v", grp).inline_keyboard[0])
     return b.as_markup()
 
 
