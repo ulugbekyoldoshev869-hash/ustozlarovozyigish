@@ -143,8 +143,6 @@ def normalize_category(v: str) -> str | None:
         return "operator"
     if s.startswith("soha"):
         return "soha"
-    if s.startswith("mobilograf"):
-        return "mobilograf"
     if s.startswith(("ustoz", "o'qituvchi", "oqituvchi")):
         return "ustoz"
     for k, title in config.CATEGORIES.items():

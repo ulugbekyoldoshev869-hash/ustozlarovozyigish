@@ -126,6 +126,24 @@ def init() -> None:
         q("UPDATE votes SET grp=? WHERE grp='all'", (config.TEACHER,))
     if PG:
         migrate_from_sqlite()
+    remove_categories(getattr(config, "REMOVED_CATEGORIES", ()))
+
+
+def remove_categories(groups) -> None:
+    """Olib tashlangan bo'limlarni o'chiradi; boshqa bo'limlarning ovozlariga tegmaydi."""
+    for g in groups:
+        if g in config.GROUPS:
+            continue
+        n = one("SELECT COUNT(*) AS n FROM students WHERE grp=?", (g,))["n"]
+        if not n:
+            continue
+        stamp = "removed-" + g + "-" + config.now().isoformat(timespec="seconds")
+        q("""INSERT INTO votes_backup(backup_at, user_id, student_id, subject_id, grp, created_at)
+             SELECT ?, user_id, student_id, subject_id, grp, created_at FROM votes
+             WHERE grp=? OR student_id IN (SELECT id FROM students WHERE grp=?)""", (stamp, g, g))
+        q("DELETE FROM votes WHERE grp=? OR student_id IN (SELECT id FROM students WHERE grp=?)", (g, g))
+        q("DELETE FROM students WHERE grp=?", (g,))
+        log.info("Bo'lim olib tashlandi: %s (%d nomzod), ovozlari votes_backup ga saqlandi", g, n)
 
 
 def migrate_from_sqlite() -> None:

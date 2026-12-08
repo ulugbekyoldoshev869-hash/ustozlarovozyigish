@@ -57,10 +57,12 @@ CATEGORIES = {
     "filial": "Filial menejerlari",
     "operator": "Operatorlar",
     "soha": "Soha menejerlari",
-    "mobilograf": "Mobilograflar",
     "ustoz": "Ustozlar",
 }
 TEACHER = "ustoz"
+# Olib tashlangan bo'limlar: ishga tushganda ularning nomzodlari va ovozlari o'chiriladi
+# (ovozlar oldin votes_backup jadvaliga nusxalanadi). Boshqa bo'limlarga tegilmaydi.
+REMOVED_CATEGORIES = ("mobilograf",)
 GROUPS = tuple(CATEGORIES)
 G = TEACHER
 
